@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toba Hub - Access Key System</title>
+<style>
+:root{
+--bg:#0b0e18;--card:#14182b;--accent:#6da2ff;--good:#53e0b5;--bad:#ff5f5f;
+--text:#eef1ff;--muted:#9aa3c7;--radius:22px;
+}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,BlinkMacSystemFont;}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#18204a,transparent 60%),linear-gradient(180deg,#0b0e18,#06080f);display:flex;align-items:center;justify-content:center;padding:20px;color:var(--text);text-align:center;}
+.card{width:100%;max-width:560px;background:linear-gradient(180deg,#151a33,var(--card));border-radius:var(--radius);padding:36px 32px;box-shadow:0 40px 120px rgba(0,0,0,.7);animation:fade .5s ease;text-align:center;}
+@keyframes fade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+h1{margin:0 0 6px;font-size:2rem;}
+p{margin:0 0 22px;color:var(--muted);}
+.section{display:none}
+.section.active{display:block}
+button{width:100%;padding:16px;border:none;border-radius:18px;font-weight:700;font-size:1rem;background:linear-gradient(135deg,var(--accent),var(--good));cursor:pointer;transition:transform .15s ease, box-shadow .15s ease;}
+button:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(100,160,255,.4);}
+.box{background:#0a0d1f;padding:20px;border-radius:18px;margin:16px 0;}
+.timer{font-size:1.8rem;font-weight:800;margin:18px 0;}
+input{width:100%;padding:14px;border-radius:16px;border:none;background:#0a0d1f;color:white;font-size:1rem;text-align:center;outline:none;}
+label{display:flex;justify-content:center;align-items:center;gap:10px;margin:16px 0;cursor:pointer;}
+.keyholder{background:#0a0d1f;border-radius:22px;padding:22px;margin-top:20px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+.key{width:100%;padding:16px;background:#10132a;border-radius:14px;font-family:ui-monospace,monospace;font-size:.95rem;word-break:break-all;color:#dbe2ff;}
+.copybtn{width:65%;max-width:240px;}
+.copybtn.copied{background:linear-gradient(135deg,#53e0b5,#7dffb3);color:#041018;animation:pop .4s ease;}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+.countdown{font-size:1.3rem;font-weight:700;margin-top:14px;}
+.small{font-size:.9rem;color:var(--muted);margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="card">
+
+<!-- HOME -->
+<div class="section active" id="home">
+<h1>Toba Hub</h1>
+<p>Welcome to Toba Hub Key System. Generate your one-time access key safely and securely. Follow the tasks to unlock your key.</p>
+<button onclick="startTasks()">Get Started</button>
+<div class="box" style="margin-top:25px;">
+<h3>Sponsored</h3>
+<p>🔥 Support our project by staying on the page during tasks.</p>
+</div>
+</div>
+
+<!-- TASKS -->
+<div class="section" id="wait">
+<h1>Please Wait</h1><p>Preparing secure access</p><div class="timer" id="waitTimer">15</div>
+</div>
+<div class="section" id="puzzle">
+<h1>Quick Puzzle</h1><p>Solve to continue</p>
+<div class="box">What is <b id="a"></b> + <b id="b"></b>?</div>
+<input id="answer" placeholder="Enter answer">
+<button onclick="solvePuzzle()">Continue</button>
+</div>
+<div class="section" id="ad">
+<h1>Sponsored</h1><p>Stay on this screen briefly</p>
+<div class="box">🔥 Thank you for supporting Toba Hub! Your key access helps keep the system alive.</div>
+<div class="timer" id="adTimer">10</div>
+</div>
+<div class="section" id="human">
+<h1>Human Check</h1><p>Confirm to continue</p>
+<label><input type="checkbox" id="humanBox"> I am not a bot</label>
+<button onclick="confirmHuman()">Generate Key</button>
+</div>
+
+<!-- KEY -->
+<div class="section" id="key">
+<h1>Your Access Key</h1><p>Valid for 24 hours</p>
+<div class="keyholder">
+<div class="key" id="keyText">Generating…</div>
+<button class="copybtn" id="copyBtn" onclick="copyKey()">Copy Key</button>
+</div>
+<div class="countdown" id="countdown"></div>
+<div class="small" id="info"></div>
+</div>
+
+</div>
+
+<script>
+const TASKS=["wait","puzzle","ad","human"]
+const KEY_STORE="tobaKeyData"
+let step=0
+
+function show(id){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active")}
+
+// CHECK IF KEY ALREADY EXISTS AND VALID
+const saved=JSON.parse(localStorage.getItem(KEY_STORE))
+if(saved && saved.exp>Date.now()){
+  show("key")
+  keyText.textContent=saved.key
+  startCountdown(saved.exp)
+}else{
+  show("home")
+}
+
+function startTasks(){step=0;runTask()}
+
+function next(){step++;runTask()}
+
+function runTask(){
+if(step>=TASKS.length){
+show("key")
+const key=generateKey()
+keyText.textContent=key
+const exp=Date.now()+86400000
+localStorage.setItem(KEY_STORE,JSON.stringify({key,key,exp}))
+startCountdown(exp)
+return
+}
+const t=TASKS[step]
+show(t)
+if(t==="wait") timer("waitTimer",15,next)
+if(t==="ad") timer("adTimer",10,next)
+}
+
+// TIMERS
+function timer(el,sec,cb){
+let t=sec
+document.getElementById(el).textContent=t
+const i=setInterval(()=>{
+t--
+document.getElementById(el).textContent=t
+if(t<=0){clearInterval(i);cb()}
+},1000)
+}
+
+// PUZZLE
+let a=Math.floor(Math.random()*9)+1
+let b=Math.floor(Math.random()*9)+1
+document.getElementById("a").textContent=a
+document.getElementById("b").textContent=b
+function solvePuzzle(){if(Number(answer.value)===a+b) next();else answer.placeholder="Wrong answer"}
+
+// HUMAN CHECK
+function confirmHuman(){if(humanBox.checked) next()}
+
+// KEY GENERATION
+function generateKey(){return "RBX-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).substring(2,8).toUpperCase()}
+
+// COUNTDOWN
+function startCountdown(exp){
+function tick(){
+let r=exp-Date.now()
+if(r<=0){countdown.textContent="EXPIRED";return}
+let h=Math.floor(r/3600000)
+let m=Math.floor(r%3600000/60000)
+let s=Math.floor(r%60000/1000)
+countdown.textContent=`${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`
+requestAnimationFrame(tick)
+}
+tick()
+}
+
+// COPY BUTTON
+function copyKey(){
+navigator.clipboard.writeText(keyText.textContent)
+const btn=document.getElementById("copyBtn")
+btn.textContent="Copied!"
+btn.classList.add("copied")
+setTimeout(()=>{btn.textContent="Copy Key";btn.classList.remove("copied")},1800)
+}
+</script>
+
+</body>
+</html>
